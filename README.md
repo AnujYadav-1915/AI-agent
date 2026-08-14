@@ -2,7 +2,9 @@
 
 A full-stack workflow automation platform for chaining AI agent steps, built with **Nhost + Hasura + PostgreSQL + GraphQL + Next.js**.
 
-## Overview
+- 🌐 **Live Demo Web App**: [https://ai-agent-delta-lime.vercel.app/](https://ai-agent-delta-lime.vercel.app/)
+- 🐙 **GitHub Repository**: [https://github.com/AnujYadav-1915/AI-agent](https://github.com/AnujYadav-1915/AI-agent)
+- 📄 **Technical Write-up**: [`writeup.md`](file:///C:/Users/manas/.gemini/antigravity/scratch/ai-agent-workflow-builder/writeup.md)
 
 This application allows users inside an organization to create, trigger, and monitor multi-step workflows containing AI calls, external HTTP endpoints, database operations, notifications, conditional branches, and approval gates.
 

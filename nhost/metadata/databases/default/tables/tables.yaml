@@ -1,0 +1,256 @@
+- table:
+    schema: public
+    name: organizations
+  array_relationships:
+    - name: members
+      using:
+        foreign_key_constraint_on:
+          column: org_id
+          table:
+            schema: public
+            name: org_members
+    - name: workflows
+      using:
+        foreign_key_constraint_on:
+          column: org_id
+          table:
+            schema: public
+            name: workflows
+  object_relationships:
+    - name: usage_stats
+      using:
+        manual_configuration:
+          remote_table:
+            schema: public
+            name: org_usage_stats
+          column_mapping:
+            id: org_id
+  select_permissions:
+    - role: user
+      permission:
+        columns: ['id', 'name', 'quota_allowed', 'quota_used', 'created_at', 'updated_at']
+        filter:
+          members:
+            user_id:
+              _eq: X-Hasura-User-Id
+
+- table:
+    schema: public
+    name: org_members
+  object_relationships:
+    - name: organization
+      using:
+        foreign_key_constraint_on: org_id
+  select_permissions:
+    - role: user
+      permission:
+        columns: ['id', 'org_id', 'user_id', 'role', 'created_at']
+        filter:
+          organization:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+
+- table:
+    schema: public
+    name: workflows
+  object_relationships:
+    - name: organization
+      using:
+        foreign_key_constraint_on: org_id
+  array_relationships:
+    - name: steps
+      using:
+        foreign_key_constraint_on:
+          column: workflow_id
+          table:
+            schema: public
+            name: workflow_steps
+    - name: triggers
+      using:
+        foreign_key_constraint_on:
+          column: workflow_id
+          table:
+            schema: public
+            name: workflow_triggers
+    - name: runs
+      using:
+        foreign_key_constraint_on:
+          column: workflow_id
+          table:
+            schema: public
+            name: workflow_runs
+  select_permissions:
+    - role: user
+      permission:
+        columns: '*'
+        filter:
+          organization:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+  insert_permissions:
+    - role: user
+      permission:
+        check:
+          organization:
+            members:
+              _and:
+                - user_id:
+                    _eq: X-Hasura-User-Id
+                - role:
+                    _in: ['owner', 'editor']
+        columns: ['org_id', 'name', 'description', 'created_by', 'is_active']
+  update_permissions:
+    - role: user
+      permission:
+        filter:
+          organization:
+            members:
+              _and:
+                - user_id:
+                    _eq: X-Hasura-User-Id
+                - role:
+                    _in: ['owner', 'editor']
+        columns: ['name', 'description', 'is_active', 'updated_at']
+  delete_permissions:
+    - role: user
+      permission:
+        filter:
+          organization:
+            members:
+              _and:
+                - user_id:
+                    _eq: X-Hasura-User-Id
+                - role:
+                    _eq: 'owner'
+
+- table:
+    schema: public
+    name: workflow_steps
+  object_relationships:
+    - name: workflow
+      using:
+        foreign_key_constraint_on: workflow_id
+  array_relationships:
+    - name: runs
+      using:
+        foreign_key_constraint_on:
+          column: step_id
+          table:
+            schema: public
+            name: step_runs
+  select_permissions:
+    - role: user
+      permission:
+        columns: '*'
+        filter:
+          workflow:
+            organization:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+
+- table:
+    schema: public
+    name: workflow_triggers
+  object_relationships:
+    - name: workflow
+      using:
+        foreign_key_constraint_on: workflow_id
+  select_permissions:
+    - role: user
+      permission:
+        columns: '*'
+        filter:
+          workflow:
+            organization:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+
+- table:
+    schema: public
+    name: workflow_runs
+  object_relationships:
+    - name: workflow
+      using:
+        foreign_key_constraint_on: workflow_id
+  array_relationships:
+    - name: step_runs
+      using:
+        foreign_key_constraint_on:
+          column: workflow_run_id
+          table:
+            schema: public
+            name: step_runs
+  select_permissions:
+    - role: user
+      permission:
+        columns: '*'
+        filter:
+          workflow:
+            organization:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+
+- table:
+    schema: public
+    name: step_runs
+  object_relationships:
+    - name: workflow_run
+      using:
+        foreign_key_constraint_on: workflow_run_id
+    - name: step
+      using:
+        foreign_key_constraint_on: step_id
+  select_permissions:
+    - role: user
+      permission:
+        columns: '*'
+        filter:
+          workflow_run:
+            workflow:
+              organization:
+                members:
+                  user_id:
+                    _eq: X-Hasura-User-Id
+
+- table:
+    schema: public
+    name: workflow_outputs
+  object_relationships:
+    - name: organization
+      using:
+        foreign_key_constraint_on: org_id
+    - name: workflow_run
+      using:
+        foreign_key_constraint_on: workflow_run_id
+  select_permissions:
+    - role: user
+      permission:
+        columns: '*'
+        filter:
+          organization:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+
+- table:
+    schema: public
+    name: org_usage_stats
+  select_permissions:
+    - role: user
+      permission:
+        columns: '*'
+        filter:
+          org_id:
+            _in:
+              _select:
+                schema: public
+                name: org_members
+                columns: ['org_id']
+                filter:
+                  user_id:
+                    _eq: X-Hasura-User-Id
